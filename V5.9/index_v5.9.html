@@ -1,0 +1,241 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智慧生活帳單｜電子發票 V5.9 商品明細與消費分析版</title><style>:root{font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif;color:#17304b;background:#edf3f9}*{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:30px auto;padding:0 16px}header{background:linear-gradient(115deg,#173b78,#237cbb);color:white;padding:30px;border-radius:20px}header h1{margin:0 0 8px;font-size:27px}header p{margin:0;opacity:.9}.panel{background:white;border-radius:16px;padding:24px;margin:18px 0;box-shadow:0 3px 18px #102c4610}h2{font-size:20px;margin:0 0 16px}.hint{color:#617386;font-size:14px;line-height:1.7}textarea,input,select{width:100%;padding:12px;border:1px solid #c8d5e1;border-radius:9px;font:inherit;background:white}textarea{height:100px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field label{display:block;font-size:13px;color:#637487;margin:0 0 6px}.field strong{font-size:19px}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:0;background:#175ba2;color:white;padding:11px 17px;border-radius:9px;font-weight:600;cursor:pointer}button.secondary{background:#e8eef5;color:#294663}button.danger{background:#b84646}.status{padding:11px 14px;background:#eef5ff;border-radius:9px;margin-top:13px;line-height:1.6}.status.error{background:#fff0ef;color:#a13232}.status.ok{background:#e9f7ee;color:#17633c}.source{font-size:12px;color:#476a91;margin-top:5px}.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{flex:1;min-width:150px;background:#f2f6fb;padding:18px;border-radius:12px}.stat b{display:block;font-size:24px;margin-top:6px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #e5edf5;padding:10px;text-align:left}th{color:#637487} .scroll{overflow-x:auto}.small{font-size:12px} @media(max-width:650px){.grid{grid-template-columns:1fr}header h1{font-size:22px}} .ocr-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}.preview{max-width:100%;max-height:360px;object-fit:contain;border:1px solid #d9e4ed;border-radius:10px;background:#f6f8fb}.ocr-output{min-height:160px;white-space:pre-wrap}.muted{color:#60768b}.candidate{margin:6px 5px 6px 0;background:#e6f1fc;color:#184d7c}.label-tag{font-size:12px;color:#536a81}.progress{font-size:14px;color:#1b609c}@media(max-width:700px){.ocr-layout{grid-template-columns:1fr}}@media(max-width:650px){main{margin:8px auto;padding:0 10px}header{padding:20px 16px}header h1{font-size:22px}.panel{padding:16px;margin:12px 0}.grid{grid-template-columns:1fr}.buttons button{flex:1 1 140px;min-height:46px}textarea,input,select{font-size:16px!important}textarea{min-height:125px}} </style></head><body><main><header><h1>電子發票掃描管理系統 V5.9</h1><p>手機相機 QR Code · 實體掃描器 · OCR · 店名記憶 · 消費統計</p></header><section class="panel" id="camera-panel"><h2>📷 V5.8｜手機相機掃描電子發票</h2><p class="hint">在 iPhone Safari 的 HTTPS 網址開啟，點「開啟相機」並允許使用相機。先掃描<strong>左側 QR Code</strong>，系統會自動填入原本的掃描框並解析；右側 QR Code 可另外收集商品明細原始資料。相機讀碼不經過 XD-5005W 的鍵盤模擬輸出。</p><div class="buttons"><button type="button" id="cameraStart">開啟相機</button><button type="button" class="secondary" id="cameraStop" disabled>關閉相機</button><button type="button" class="secondary" id="cameraReset">清除左右碼紀錄</button></div><div style="max-width:560px;margin:12px auto;position:relative"><video id="cameraVideo" autoplay playsinline muted style="display:none;width:100%;border-radius:12px;background:#111;max-height:420px;object-fit:contain"></video><canvas id="cameraCanvas" hidden></canvas></div><div id="cameraStatus" class="status" role="status" aria-live="polite">相機尚未啟動。</div><div class="grid" style="margin-top:14px"><div class="field"><label>左側 QR Code（發票基本資料）</label><textarea id="cameraLeft" readonly placeholder="掃描左碼後顯示" style="height:105px"></textarea></div><div class="field"><label>右側 QR Code（商品明細補充）</label><textarea id="cameraRight" readonly placeholder="掃描右碼後顯示" style="height:105px"></textarea></div></div><p class="hint">也可以選擇手機裡的 QR Code 照片測試；這是 QR 解碼，不是原有的文字 OCR。若照片有兩個碼，可能需分別裁切。</p><input id="qrImage" type="file" accept="image/*" aria-label="選擇 QR Code 照片"><div class="buttons"><button type="button" class="secondary" id="qrImageDecode">辨識選取的 QR 照片</button><button type="button" class="secondary" id="cameraUseLeft">使用左碼解析發票</button></div><p class="hint">相機畫面及照片只在本機瀏覽器處理。首次使用 QR 解碼需連線下載 jsQR 程式庫。商品明細會嘗試解析左右碼；各店編碼可能不同，請核對紙本。消費統計仍以發票總額為準，避免重複計算。</p></section><section class="panel" id="items-panel"><h2>🧾 商品明細解析（V5.9 測試）</h2><p class="hint">先掃左碼再掃右碼，系統會嘗試將 QR 商品資料整理為明細。不同店家的格式可能不一致；未能可靠解析時會顯示提示，不會猜測商品價格。可以直接修改表格內容後再儲存。</p><div class="buttons"><button type="button" id="itemsParse">重新解析左右 QR 商品</button><button type="button" class="secondary" id="itemsAdd">手動新增商品</button><button type="button" class="secondary" id="itemsClear">清除商品明細</button></div><div id="itemsStatus" class="status">等待掃描左右 QR Code。</div><div class="scroll"><table><thead><tr><th>商品名稱</th><th>數量</th><th>單價</th><th>小計</th><th>操作</th></tr></thead><tbody id="itemRows"></tbody></table></div><p class="hint">商品明細為輔助資料，尚未驗證的資料請勿當作確定結果；若 QR 資料不完整，可手動補上。</p></section><section class="panel"><h2>① 掃描電子發票</h2><p class="hint">MacBook 請切換 ABC 英文輸入法，點選輸入框，再掃描台灣電子發票<strong>左側 QR Code</strong>。掃描器輸入 Enter 後會等待資料停止再解析。支援辨識外送平台附加文字；若資料被打亂，會自動嘗試修復並驗證標準發票欄位，且不會默默更改原始掃描資料。</p><textarea inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" id="raw" placeholder="點選此處，再用藍牙掃描器掃描左側 QR Code"></textarea><div class="buttons"><button type="button" id="focusScan">點此輸入／掃描</button><button type="button" id="pasteScan">貼上剪貼簿</button><button id="parse">解析發票</button><button class="secondary" id="clear">清空掃描框</button></div><div id="scanDebug" class="hint" style="margin-top:10px" aria-live="polite">接收狀態：尚未掃描</div><div class="buttons"><button class="secondary" id="rebuild">手動重組（備用）</button><button class="secondary" id="copyRaw">複製原始掃描文字</button></div><div id="recovery" class="status" hidden></div><div id="msg" class="status">等待掃描。手機請透過 HTTPS 網址在 Safari 開啟；本機檔案預覽可能無法輸入。</div></section><section class="panel"><h2>📱 iPhone 操作檢查</h2><p class="hint">請確認網址以 https:// 開頭。點「點此輸入／掃描」，游標出現後可使用藍牙掃描器；若掃描器佔用螢幕鍵盤，可先中斷藍牙後測試。若從「檔案」App 預覽開啟，可能無法正常輸入。</p><div id="mobileStatus" class="status"></div></section><section class="panel" id="ocr-panel"><h2>② 發票照片 OCR｜實際店名辨識</h2><p class="hint">先掃描左側 QR Code，再上傳同一張發票的照片。第一次使用 OCR 需要連網下載辨識程式與繁體中文模型；照片會在你的瀏覽器內處理，不會由本專題上傳到伺服器。辨識結果可能有錯，請人工確認。</p><div class="ocr-layout"><div><label for="photo" class="label-tag">選擇發票照片（JPG / PNG / HEIC 視 Safari 支援情況）</label><input id="photo" type="file" accept="image/*" capture="environment"/><div style="margin-top:12px"><img id="preview" class="preview" alt="發票照片預覽" hidden></div><p class="hint"><label><input type="checkbox" id="enhance" checked style="width:auto"> 啟用影像增強（放大、灰階、對比）</label></p><p class="hint"><label><input type="checkbox" id="topCrop" style="width:auto"> 只辨識照片上方 45%（適合完整發票；若已裁切店名請勿勾選）</label></p><div class="buttons"><button id="runOCR">開始 OCR 辨識店名</button><button id="cancelOCR" class="secondary" disabled>取消辨識</button></div><div id="ocrStatus" class="status" role="status">尚未選擇照片。</div></div><div><label class="label-tag" for="ocrText">OCR 辨識文字（可選取並複製店名）</label><textarea id="ocrText" class="ocr-output" placeholder="辨識後會顯示發票文字，可直接修改"></textarea><div class="buttons"><button class="secondary" id="suggestShop">重新從文字推薦店名</button><button class="secondary" id="copyOCR">複製辨識文字</button></div><p class="hint">可能的店名（含常見英文品牌辨識；點選並核對後才會填入）：</p><div id="ocrCandidates"></div><p class="hint">若找不到正確店名，可從上方文字複製，貼到下方「實際店名」欄位。請務必與發票核對後才儲存。</p></div></div></section>
+<section class="panel"><h2>③ 辨識結果與店名確認</h2><div class="grid"><div class="field"><label>消費日期</label><input id="date" readonly></div><div class="field"><label>發票月份／期別</label><input id="period" readonly></div><div class="field"><label>發票號碼</label><input id="number" readonly></div><div class="field"><label>消費金額（含稅 NT$）</label><input id="amount" readonly></div><div class="field"><label>未稅銷售額（NT$）</label><input id="untaxed" readonly></div><div class="field"><label>隨機碼</label><input id="random" readonly></div><div class="field"><label>買方統編</label><input id="buyer" readonly></div><div class="field"><label>賣方統編</label><input id="seller" readonly></div><div class="field"><label>消費分類</label><select id="category"><option>飲食</option><option>交通</option><option>購物</option><option>生活用品</option><option>娛樂</option><option>其他</option></select></div><div class="field"><label>實際店名（可修改，優先顯示）</label><input id="shop" placeholder="例如：得正"><div id="shopSource" class="source">尚未辨識</div></div><div class="field"><label>公司登記名稱（參考，不等於店名）</label><input id="company" placeholder="可自行填寫或核對官方查詢結果"><div class="source">本版將公司名稱與實際店名分開，OCR 結果仍需確認</div></div><div class="field"><label>來源平台（僅供參考）</label><input id="platform" readonly placeholder="一般發票／未知"></div><div class="field"><label>備註</label><input id="note" placeholder="選填"></div></div><div class="field" style="margin-top:16px"><label for="knownShops">同統編已確認的店名（不同品牌／分店可選）</label><select id="knownShops"><option value="">請先掃描發票</option></select><div class="source" id="matchInfo">店名辨識來源會顯示在這裡</div></div>
+    <div class="field" style="margin-top:12px"><label for="aliases">店名別名／招牌文字（選填，以逗號分隔，例如 得正,得正飲料）</label><input id="aliases" placeholder="可填寫 OCR 可能出現的名稱，請先人工確認"></div>
+    <p class="hint">智慧辨識規則：相同統編若只有一個已確認店名會自動帶入；若有多個店名則請選擇。OCR 可推薦常見品牌英文／中文招牌與已知別名，仍需點選確認；平台名稱不視為實際店名，絕不自動儲存未確認的 OCR 店名。</p>
+    <div class="buttons"><button class="secondary" id="manual">無法解析？手動輸入發票</button><button id="save">儲存發票並記住店名</button><button class="secondary" id="remember">只記住此店家對照</button><button class="secondary" id="official">開啟官方商工登記查詢</button></div><p class="hint">已內建經你提供的發票確認的示範對照：96838391 → 得正；公司登記名稱：日湧國際有限公司。同統編可保存多個店名，請以實際紙本發票為準。</p></section><section class="panel"><h2>④ 全新店家智慧辨識（V5.6）</h2><p class="hint">首次遇到未知店家時，可從 QR Code 附加文字、OCR 辨識結果及自行匯入的店家對照表尋找候選店名。標準 QR Code 通常沒有實際店名；不會將外送平台或公司登記名稱直接冒充店名。候選名稱須核對紙本後確認。</p><div class="grid"><div class="field"><label>未知店家候選名稱</label><select id="smartCandidates"><option value="">請先掃描發票或辨識照片</option></select></div><div class="field"><label>辨識依據與信心</label><input id="smartEvidence" readonly placeholder="等待辨識"></div></div><div class="buttons"><button id="smartFind">尋找新店家候選</button><button id="smartApply" class="secondary">選用候選店名（需核對）</button><button id="directoryImport" class="secondary">匯入店家對照表 JSON</button><input id="directoryFile" type="file" accept=".json,application/json" hidden><button id="directoryExport" class="secondary">匯出店家對照表範例</button></div><div id="smartStatus" class="status">尚未查詢。沒有證據時會明確顯示「無法辨識」，不會猜測。</div><p class="hint">匯入格式：<code>[{"seller":"12345678","shop":"某某商店","aliases":["某某"]}]</code>。這是使用者自行提供的對照資料，不是官方即時資料庫；請先確認來源。</p></section><section class="panel"><h2>⑤ 每月消費統計</h2><div class="field" style="max-width:250px"><label>統計月份</label><input type="month" id="month"></div><div class="stats" style="margin-top:12px"><div class="stat">發票張數<b id="count">0</b></div><div class="stat">總消費金額<b id="total">NT$ 0</b></div><div class="stat">平均每張<b id="avg">NT$ 0</b></div></div></section><section class="panel" id="analysis-panel"><h2>📊 V5.9 消費分類分析</h2><p class="hint">依已儲存發票的「消費分類」統計，使用上方所選月份。分類是儲存時人工選擇，不代表 AI 自動分類。</p><div id="categorySummary" class="status">尚無資料。</div><div id="categoryBars" style="margin-top:14px"></div><h3 style="font-size:16px">消費店家排行</h3><div id="shopRanking" class="hint">尚無資料。</div></section><section class="panel"><h2>⑥ 已儲存的發票紀錄</h2><div class="buttons"><button class="secondary" id="export">匯出 CSV 備份</button><button class="secondary" id="exportJSON">匯出全部資料 JSON</button><button class="secondary" id="importJSON">匯入資料 JSON</button><input type="file" id="file" accept="application/json,.json" hidden></div><div class="scroll"><table><thead><tr><th>日期</th><th>實際店名</th><th>公司名稱</th><th>發票號碼</th><th>金額</th><th>分類</th><th>操作</th></tr></thead><tbody id="records"></tbody></table></div><p class="hint">資料儲存在 Safari 本機。V5.4 延用 V4.1 的儲存鍵，但不同 file:// 檔案仍可能無法共用資料；建議從 V4.1 匯出 JSON，再於 V5.4 匯入。匯入會取代 V5.4 現有資料，請先備份。</p></section></main><script>
+const $=id=>document.getElementById(id), STORE='life_invoice_v41_records', SHOPS='life_invoice_v41_shops';
+const sample={'96838391':{shop:'得正',company:'日湧國際有限公司',source:'使用者提供的紙本發票（示範）'}};
+function get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){notice("儲存失敗：瀏覽器可能禁止本機儲存。請改用 HTTPS 網址開啟並匯出備份。","error");return false}}
+let records=get(STORE,[]),shops={...sample,...get(SHOPS,{})},current=null;
+let invoiceItems=[];
+function notice(t,kind=''){$('msg').textContent=t;$('msg').className='status '+kind}
+function pad(n){return String(n).padStart(2,'0')}
+function entriesFor(seller){const v=shops[seller];if(!v)return [];const a=Array.isArray(v)?v:[v];return a.filter(x=>x&&typeof x.shop==='string'&&x.shop.trim()).map(x=>({shop:x.shop.trim(),company:String(x.company||''),source:String(x.source||'使用者確認'),aliases:Array.isArray(x.aliases)?x.aliases.filter(y=>typeof y==='string'):[]}))}
+function refreshKnown(){const sel=$('knownShops');sel.replaceChildren();const a=current?entriesFor(current.seller):[];const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;sel.appendChild(o)};option('',a.length?'請選擇已確認店名':'目前沒有已確認店名');a.forEach((v,i)=>option(String(i),v.shop+(v.company?'（'+v.company+'）':'')));$('matchInfo').textContent=a.length+' 個已確認店名；資料保存在 Safari 本機';return a}
+function chooseEntry(i){const a=entriesFor(current.seller),v=a[i];if(!v)return;$('knownShops').value=String(i);$('shop').value=v.shop;$('company').value=v.company;$('aliases').value=v.aliases.join(', ');$('shopSource').textContent='來源：'+v.source;$('matchInfo').textContent='已選擇已確認的店名：'+v.shop}
+function rebuildScan(raw){
+ const s=raw.replace(/[\r\n\t]/g,'').trim();
+ const starts=[...s.matchAll(/[A-Z]{2}\d{8}1\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{4}/g)].map(m=>m.index);
+ if(starts.length===1&&starts[0]>0)return {text:s.slice(starts[0])+s.slice(0,starts[0]),rotated:true,original:s};
+ return {text:s,rotated:false,original:s};
+}
+function scanInfo(note=''){const raw=$('raw').value;const r=rebuildScan(raw);$('scanDebug').textContent=`接收狀態：${raw.length} 字元｜重組後 ${r.text.length} 字元｜${r.rotated?'找到疑似標準開頭':'未偵測到可直接重組的開頭'}${note?'｜'+note:''}`;}
+function decodeInvoice(s){
+ if(s.length<53||!/^[A-Z]{2}\d{8}/.test(s))return null;
+ const number=s.slice(0,10),roc=Number(s.slice(10,13)),m=Number(s.slice(13,15)),d=Number(s.slice(15,17)),random=s.slice(17,21),hex=s.slice(21,29),totalHex=s.slice(29,37),buyer=s.slice(37,45),seller=s.slice(45,53);
+ const untaxed=parseInt(hex,16),amt=parseInt(totalHex,16);
+ if(!Number.isInteger(roc)||roc<100||roc>200||m<1||m>12||d<1||d>31||!/^[0-9a-fA-F]{8}$/.test(hex)||!/^[0-9a-fA-F]{8}$/.test(totalHex)||!/^\d{4}$/.test(random)||!/^\d{8}$/.test(buyer)||!/^\d{8}$/.test(seller)||!Number.isFinite(amt)||amt<untaxed||amt>100000000)return null;
+ const y=roc+1911,dt=new Date(y,m-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return null;
+ return {date:`${y}/${pad(m)}/${pad(d)}`,number,amount:amt,untaxed,random,buyer:buyer==='00000000'?'':buyer,seller,period:`${m%2===0?m-1:m}–${m%2===0?m:m+1} 月期`,raw:s};
+}
+function findCandidates(raw){
+ const s=raw.replace(/[\r\n\t]/g,'').trim();const options=[];const seen=new Set();
+ function add(t,method){if(!t||seen.has(t))return;seen.add(t);const invoice=decodeInvoice(t);if(invoice)options.push({invoice,method});}
+ add(s,'原始掃描資料');const rotated=rebuildScan(s);if(rotated.rotated)add(rotated.text,'循環重組');
+ for(const match of s.matchAll(/[A-Z]{2}\d{8}1\d{2}\d{2}\d{2}\d{4}/g))add(s.slice(match.index),'從標準發票開頭擷取');
+ // In some scans, the two-letter prefix is separated from the numeric header.
+ // Only propose a reconstruction when exactly one prefix and one plausible 8-digit invoice number exist.
+ const prefix=s.match(/^([A-Z]{2})/);
+ if(prefix){const tails=[...s.matchAll(/\d{8}1\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{4}/g)];if(tails.length===1){const t=prefix[1]+s.slice(tails[0].index);add(t,'自動修復前綴分離（請核對紙本）');}}
+ return options;
+}
+function sourcePlatform(raw){if(/UBER\s*EATS/i.test(raw))return 'Uber Eats（QR 附加文字）';if(/FOOD\s*PANDA/i.test(raw))return 'foodpanda（QR 附加文字）';return ''}
+function showInvoice(data,method,original){invoiceItems=[];if(window.renderInvoiceItems)window.renderInvoiceItems();current={...data,raw:original,platform:sourcePlatform(original)};
+ ['date','number','amount','untaxed','random','seller','period'].forEach(k=>$(k).value=current[k]);$('buyer').value=current.buyer||'未記載';$('platform').value=current.platform;$('month').value=current.date.slice(0,7).replace('/','-');
+ $('shop').value='';$('company').value='';$('aliases').value='';let a=refreshKnown();if(a.length===1)chooseEntry(0);else $('shopSource').textContent=a.length>1?'此統編有多個已確認店名，請選擇或用 OCR 協助比對':'尚無已確認的實際店名，請人工核對';
+ $('recovery').hidden=method==='原始掃描資料';$('recovery').textContent='自動解析／修復方式：'+method+'。此結果尚須與紙本核對：發票號碼、日期、金額、隨機碼、統編。原始掃描內容已保留。';
+ scanInfo('解析成功');smartFind();notice('發票解析成功（'+method+'）：含稅 NT$'+data.amount+'。'+(current.platform?'偵測到 '+current.platform+'；不等於實際店家。':'')+'請核對資料後儲存。','ok');render();
+}
+function parse(){const raw=$('raw').value;if(!raw.trim()){scanInfo('等待掃描');return}scanInfo('解析中');const found=findCandidates(raw);if(!found.length){$('recovery').hidden=true;notice('自動修復後仍無法驗證標準發票欄位。請保留原始掃描文字，確認是否掃描左側 QR Code；也可以手動輸入紙本資訊。','error');scanInfo('未找到可驗證的完整欄位');return}
+ showInvoice(found[0].invoice,found[0].method,raw);
+}
+function manualInvoice(){
+ const fields=['date','number','amount','untaxed','random','buyer','seller','period'];fields.forEach(k=>{ $(k).readOnly=false;$(k).value=''; });$('platform').value='';$('shop').value='';$('company').value='';$('aliases').value='';current=null;$('recovery').hidden=false;$('recovery').textContent='手動模式：依紙本發票填寫日期 YYYY/MM/DD、發票號碼、含稅金額、隨機碼、賣方統編、店名；資料儲存前會檢查。';notice('已開啟手動模式，請核對發票內容。','');$('date').focus();
+}
+function manualToCurrent(){
+ const date=$('date').value.trim(),number=$('number').value.trim().toUpperCase(),amount=Number($('amount').value),untaxed=Number($('untaxed').value||0),random=$('random').value.trim(),seller=$('seller').value.trim(),buyer=$('buyer').value.trim();
+ const m=date.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);if(!m||!/^[A-Z]{2}\d{8}$/.test(number)||!/^\d{4}$/.test(random)||!/^\d{8}$/.test(seller)||!Number.isFinite(amount)||amount<=0||!Number.isInteger(amount)||untaxed<0||untaxed>amount){notice('手動欄位格式不正確，請檢查日期、發票號碼、金額、隨機碼、賣方統編。','error');return false}
+ const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(y,mo-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d){notice('手動日期不正確。','error');return false}
+ current={date,number,amount,untaxed,random,seller,buyer:/^\d{8}$/.test(buyer)?buyer:'',period:`${mo%2===0?mo-1:mo}–${mo%2===0?mo:mo+1} 月期`,raw:$('raw').value,platform:sourcePlatform($('raw').value)};
+ return true;
+}
+function remember(){if(!current&&!manualToCurrent())return false;let shop=$('shop').value.trim(),company=$('company').value.trim();if(!shop){notice('請先確認並輸入實際店名。','error');return false}const aliases=$('aliases').value.split(/[,，、\n]/).map(x=>x.trim()).filter(Boolean).slice(0,20);const a=entriesFor(current.seller);const idx=a.findIndex(x=>x.shop===shop);const item={shop,company,aliases,source:'使用者人工確認'};if(idx>=0)a[idx]=item;else a.push(item);shops[current.seller]=a;put(SHOPS,shops);refreshKnown();chooseEntry(a.findIndex(x=>x.shop===shop));return true}
+function save(){if(!current&&!manualToCurrent())return;let r={...current,items:invoiceItems.map(x=>({...x})),shop:$('shop').value.trim(),company:$('company').value.trim(),category:$('category').value,note:$('note').value.trim()};if(!r.shop){notice('請先確認店名。','error');return}let existing=records.find(x=>x.number===r.number);if(existing){notice('這張發票已儲存過。現有金額 NT$'+existing.amount+'，本次含稅金額 NT$'+r.amount+'。請先備份，再刪除舊紀錄後重新儲存。','error');return}if(!remember())return;records.unshift(r);put(STORE,records);notice('發票儲存成功，已確認的店名與別名也已記住。','ok');render()}
+$('knownShops').onchange=e=>{if(e.target.value!=='')chooseEntry(Number(e.target.value))};
+function render(){let m=$('month').value,rs=records.filter(r=>r.date?.slice(0,7).replace('/','-')===m),sum=rs.reduce((a,r)=>a+Number(r.amount||0),0);$('count').textContent=rs.length;$('total').textContent='NT$ '+sum.toLocaleString();$('avg').textContent='NT$ '+(rs.length?Math.round(sum/rs.length):0).toLocaleString();let tb=$('records');tb.textContent='';records.forEach(r=>{let tr=document.createElement('tr');[r.date,r.shop||'未確認',r.company||'—',r.number,'NT$ '+r.amount,r.category].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});let td=document.createElement('td'),b=document.createElement('button');b.textContent='刪除';b.className='danger small';b.onclick=()=>{if(confirm('確定刪除此筆發票？')){records=records.filter(x=>x.number!==r.number);put(STORE,records);render()}};td.appendChild(b);tr.appendChild(td);tb.appendChild(tr)});if(window.renderSpendingAnalysis)window.renderSpendingAnalysis()}
+function download(name,txt,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([txt],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}function csv(){let cols=['date','number','amount','random','buyer','seller','shop','company','category','note','platform'],lines=[cols.join(','),...records.map(r=>cols.map(c=>'"'+String(r[c]??'').replace(/"/g,'""')+'"').join(','))];download('invoice-v5_8.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8')}function exportJSON(){download('invoice-v5_8-backup.json',JSON.stringify({version:'5.5',records,shops},null,2),'application/json')}
+let scanTimer=null,lastInputAt=0;
+function scheduleParse(){clearTimeout(scanTimer);scanTimer=setTimeout(()=>{if(Date.now()-lastInputAt<650){scheduleParse();return}parse()},700)}
+$('parse').onclick=()=>{clearTimeout(scanTimer);parse()};$('manual').onclick=manualInvoice;
+$('clear').onclick=()=>{clearTimeout(scanTimer);$('raw').value='';scanInfo('已清空');$('raw').focus()};
+$('focusScan').addEventListener('click',()=>{const el=$('raw');el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});scanInfo('已點選輸入框，請掃描或打字');});
+$('pasteScan').addEventListener('click',async()=>{try{const txt=await navigator.clipboard.readText();$('raw').value=txt;$('raw').dispatchEvent(new Event('input',{bubbles:true}));notice('已貼上剪貼簿文字，準備解析。')}catch(e){$('raw').focus();notice('無法自動讀取剪貼簿，請長按輸入框選擇「貼上」。','error')}});
+const mobileInfo=()=>{const secure=location.protocol==='https:';$('mobileStatus').textContent='目前開啟方式：'+location.protocol+' ｜ '+(secure?'HTTPS 網頁：適合手機測試':'非 HTTPS：若在 iPhone 檔案預覽，請改用 HTTPS 部署網址')};mobileInfo();
+$('raw').addEventListener('input',()=>{lastInputAt=Date.now();scanInfo('接收中');scheduleParse()});
+$('raw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lastInputAt=Date.now();scheduleParse()}});
+$('rebuild').onclick=()=>{const r=rebuildScan($('raw').value);if(r.rotated){$('raw').value=r.text;scanInfo('已將開頭移至最前，請按解析發票')}else scanInfo('未找到可安全重組的發票開頭')};
+$('copyRaw').onclick=async()=>{try{await navigator.clipboard.writeText($('raw').value);scanInfo('已複製')}catch{ $('raw').select();scanInfo('請按 Command+C 複製') }};
+$('save').onclick=save;$('remember').onclick=()=>{if(remember())notice('店名對照已記住，下次掃描相同統編會自動帶入。','ok')};$('official').onclick=()=>window.open('https://findbiz.nat.gov.tw/fts/query/QueryBar/queryInit.do','_blank','noopener');$('month').onchange=render;$('export').onclick=csv;$('exportJSON').onclick=exportJSON;$('importJSON').onclick=()=>$('file').click();$('file').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.records)||typeof x.shops!=='object'||!x.shops||Array.isArray(x.shops))throw Error('格式錯誤');if(!confirm('匯入將取代目前的本機紀錄與店家對照，確定嗎？'))return;records=x.records;shops={...sample,...x.shops};put(STORE,records);put(SHOPS,shops);refreshKnown();render();notice('匯入成功。','ok')}catch(err){notice('無法匯入：'+err.message,'error')}e.target.value=''};// OCR uses Tesseract.js browser worker, loaded only when requested.
+let ocrWorker=null,ocrBusy=false,ocrObjectURL=null,ocrAbort=false;
+$('photo').addEventListener('change',()=>{const file=$('photo').files?.[0];if(ocrObjectURL)URL.revokeObjectURL(ocrObjectURL);ocrObjectURL=file?URL.createObjectURL(file):null;$('preview').hidden=!file;if(file)$('preview').src=ocrObjectURL;$('ocrStatus').textContent=file?'已選取：'+file.name+'。可以開始 OCR。':'尚未選擇照片。';});
+function ocrNotice(s,kind=''){$('ocrStatus').textContent=s;$('ocrStatus').className='status '+kind}
+async function prepareOCRImage(file){if(!$('enhance').checked&&!$('topCrop').checked)return file;const bitmap=await createImageBitmap(file);try{const cropH=$('topCrop').checked?Math.round(bitmap.height*.45):bitmap.height;const scale=Math.min(3,Math.max(1,1800/bitmap.width));const canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(cropH*scale);const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,bitmap.width,cropH,0,0,canvas.width,canvas.height);if($('enhance').checked){const im=ctx.getImageData(0,0,canvas.width,canvas.height);for(let i=0;i<im.data.length;i+=4){const g=.299*im.data[i]+.587*im.data[i+1]+.114*im.data[i+2];const v=Math.max(0,Math.min(255,(g-128)*1.65+138));im.data[i]=im.data[i+1]=im.data[i+2]=v}ctx.putImageData(im,0,0)}return canvas}catch(e){throw e}finally{bitmap.close()}}
+function loadTesseract(){return new Promise((resolve,reject)=>{if(window.Tesseract)return resolve(window.Tesseract);const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(Error('辨識程式未載入'));script.onerror=()=>reject(Error('無法下載 OCR 程式，請檢查網路或 Safari 內容阻擋設定'));document.head.appendChild(script)})}
+function brandSuggestions(text){
+ const t=String(text||'').replace(/[\s’‘\u2019\u2018\-_.]/g,'').toLowerCase();
+ const brands=[[/mcdonald|麥當勞|麥當/g,'麥當勞'],[/ubereats|優食/g,'Uber Eats（平台，非店名）'],[/foodpanda|熊貓外送/g,'foodpanda（平台，非店名）'],[/八曜和茶|八曜/g,'八曜和茶'],[/得正/g,'得正']];
+ return brands.filter(([re])=>re.test(t)).map(([,name])=>name);
+}
+function candidatesFromText(t){const lines=t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const bad=/電子發票|證明聯|發票號碼|隨機碼|總計|合計|賣方|買方|統一編號|消費|日期|時間|QR|發票期別|^[0-9\s:./-]+$|^[A-Z]{2}[- ]?\d{8}$/i;const found=[];for(const line of lines.slice(0,18)){let clean=line.replace(/[|_~]+/g,' ').trim();if(clean.length<2||clean.length>28||bad.test(clean))continue;if(!/[\u3400-\u9fff]/.test(clean))continue;const score=(/店|茶|飲|餐|咖啡|超商|超市|正/.test(clean)?2:0)+(clean.length<=10?2:0)+(lines.indexOf(line)<6?1:0);found.push({name:clean,score})}return found.sort((a,b)=>b.score-a.score).slice(0,6).map(x=>x.name)}
+function renderCandidates(){const raw=$('ocrText').value;const list=[...new Set([...brandSuggestions(raw).filter(x=>!x.includes('平台，非店名')), ...candidatesFromText(raw)])],wrap=$('ocrCandidates');wrap.replaceChildren();if(current){const known=entriesFor(current.seller);const normalized=raw.replace(/[\s\W_]/g,'').toLowerCase();const matches=known.map((v,i)=>({v,i,hit:[v.shop,...v.aliases].some(a=>a.length>=2&&normalized.includes(a.replace(/[\s\W_]/g,'').toLowerCase()))})).filter(x=>x.hit);matches.forEach(({v,i})=>{const b=document.createElement('button');b.className='candidate';b.textContent='✓ 已知店名匹配：'+v.shop;b.onclick=()=>{chooseEntry(i);ocrNotice('已選取資料庫匹配店名「'+v.shop+'」，請核對發票後儲存。','ok')};wrap.appendChild(b)});if(matches.length)$('matchInfo').textContent='OCR 文字與 '+matches.length+' 個已確認店名／別名匹配，仍需人工核對'}if(!list.length){if(!wrap.children.length)wrap.textContent='尚未找到候選店名，請手動確認。';return}list.forEach(s=>{const b=document.createElement('button');b.className='candidate';b.textContent=s;b.onclick=()=>{$('shop').value=s;$('shopSource').textContent='來源：OCR 候選文字（尚待人工核對）';ocrNotice('已填入候選店名「'+s+'」。請核對發票後，再按儲存。','ok')};wrap.appendChild(b)})}
+$('suggestShop').onclick=renderCandidates;
+
+// V5.6: evidence-based first-time merchant candidates; never silently save guesses.
+const DIRKEY='invoice_v56_directory';let directory=get(DIRKEY,[]),smartOptions=[];
+function smartNormalize(s){return String(s||'').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'')}
+function smartFind(){
+ const seller=current?.seller||$('seller').value.trim(),ocr=$('ocrText').value||'',raw=$('raw').value||'';
+ const found=new Map();const add=(name,evidence,rank)=>{name=String(name||'').trim();if(!name||name.length>40||/uber\s*eats|foodpanda/i.test(name))return;const old=found.get(name);if(!old||old.rank<rank)found.set(name,{name,evidence,rank})};
+ // Imported, user-verified mappings: seller ID is an identifier, not proof of shop name.
+ for(const item of directory){if(item.seller===seller){add(item.shop,'使用者匯入的同統編對照（待核對）',75)}}
+ for(const name of brandSuggestions(ocr)){if(!name.includes('平台，非店名'))add(name,'OCR 常見品牌文字（待核對）',65)}
+ for(const name of candidatesFromText(ocr)){add(name,'OCR 文字候選（低信心，待核對）',35)}
+ // Only consider a merchant name in an explicitly tagged QR extension, never platform text.
+ const m=raw.match(/(?:店名|商店名稱|merchant(?:name)?)[：:=]\s*([^;\n|]{2,35})/i);
+ if(m)add(m[1],'QR 附加欄位（非標準欄位，待核對）',60);
+ smartOptions=[...found.values()].sort((a,b)=>b.rank-a.rank);
+ const sel=$('smartCandidates');sel.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=smartOptions.length?'請選擇候選店名':'沒有足夠資訊辨識店名';sel.appendChild(placeholder);
+ smartOptions.forEach((x,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=x.name+'｜'+x.evidence;sel.appendChild(o)});
+ $('smartEvidence').value=smartOptions.length?'找到 '+smartOptions.length+' 個待確認候選':'無法辨識：需要照片 OCR 或可信對照表';
+ $('smartStatus').textContent=smartOptions.length?'已找到候選，但尚未確認，請核對紙本發票或品牌招牌。':'目前 QR Code 沒有可用的實際店名證據；請上傳發票照片做 OCR，或匯入已核對的店家對照。';
+}
+$('smartFind').onclick=smartFind;
+$('smartCandidates').onchange=()=>{const x=smartOptions[Number($('smartCandidates').value)];$('smartEvidence').value=x?x.evidence:'請選擇候選'};
+$('smartApply').onclick=()=>{const x=smartOptions[Number($('smartCandidates').value)];if($('smartCandidates').value===''||!x){$('smartStatus').textContent='請先選擇候選店名。';return}$('shop').value=x.name;$('shopSource').textContent='來源：'+x.evidence+'；尚未人工確認';$('smartStatus').textContent='已填入「'+x.name+'」，請核對紙本後再儲存發票。';};
+$('directoryImport').onclick=()=>$('directoryFile').click();
+$('directoryFile').onchange=async e=>{try{const f=e.target.files?.[0];if(!f)return;const arr=JSON.parse(await f.text());if(!Array.isArray(arr)||arr.length>10000||!arr.every(x=>x&&/^\d{8}$/.test(x.seller)&&typeof x.shop==='string'&&x.shop.trim()&&x.shop.length<=60))throw Error('JSON 格式錯誤，請確認 seller 為 8 碼、shop 為店名');directory=arr.map(x=>({seller:x.seller,shop:x.shop.trim(),aliases:Array.isArray(x.aliases)?x.aliases.slice(0,20):[]}));put(DIRKEY,directory);$('smartStatus').textContent='已匯入 '+directory.length+' 筆店家對照；請重新尋找候選。';}catch(err){$('smartStatus').textContent='匯入失敗：'+err.message}e.target.value=''};
+$('directoryExport').onclick=()=>download('merchant-directory-example.json',JSON.stringify([{seller:'12345678',shop:'示範商店（請改為真實資料）',aliases:['示範商店']}],null,2),'application/json');
+
+$('copyOCR').onclick=async()=>{try{await navigator.clipboard.writeText($('ocrText').value);ocrNotice('文字已複製。','ok')}catch{ $('ocrText').focus();$('ocrText').select();ocrNotice('請按 Command + C 複製已選取的文字。')}};
+$('cancelOCR').onclick=async()=>{ocrAbort=true;ocrNotice('正在取消 OCR…');if(ocrWorker){try{await ocrWorker.terminate()}catch{}ocrWorker=null}};
+$('runOCR').onclick=async()=>{const f=$('photo').files?.[0];if(!f){ocrNotice('請先選擇一張發票照片。','error');return}if(ocrBusy)return;ocrBusy=true;ocrAbort=false;$('runOCR').disabled=true;$('cancelOCR').disabled=false;try{ocrNotice('下載 OCR 程式及繁體中文模型中（首次可能較久）…');const T=await loadTesseract();if(ocrAbort)return;ocrWorker=await T.createWorker('chi_tra+eng',1,{logger:m=>{if(!ocrAbort){const pct=typeof m.progress==='number'?' '+Math.round(m.progress*100)+'%':'';ocrNotice('OCR：'+m.status+pct)}}});if(ocrAbort)return;ocrNotice('正在辨識發票照片…');const processed=await prepareOCRImage(f);const result=await ocrWorker.recognize(processed);if(ocrAbort)return;$('ocrText').value=result.data.text||'';renderCandidates();smartFind();ocrNotice('OCR 已完成。請點選正確店名，或手動修正後儲存。','ok')}catch(err){if(!ocrAbort)ocrNotice('OCR 無法完成：'+err.message+'。請確認網路連線，或改用 JPG/PNG 圖片。','error')}finally{if(ocrWorker){try{await ocrWorker.terminate()}catch{}ocrWorker=null}ocrBusy=false;$('runOCR').disabled=false;$('cancelOCR').disabled=true}};
+let now=new Date();$('month').value=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;refreshKnown();render();
+</script><script>
+// V5.8 camera QR feature: client-side decoding; existing V5.7 data keys remain unchanged.
+(()=>{
+ const el=id=>document.getElementById(id);
+ let stream=null, active=false, timer=null, busy=false, qrPromise=null, lastValue='', lastAt=0;
+ const status=(msg,kind='')=>{el('cameraStatus').textContent=msg;el('cameraStatus').className='status '+kind};
+ function loadQR(){
+  if(window.jsQR)return Promise.resolve(window.jsQR);
+  if(qrPromise)return qrPromise;
+  qrPromise=new Promise((resolve,reject)=>{
+   const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+   sc.onload=()=>window.jsQR?resolve(window.jsQR):reject(Error('jsQR 程式庫未載入'));
+   sc.onerror=()=>reject(Error('無法下載 QR 解碼程式庫，請確認網路'));
+   document.head.appendChild(sc);
+  }).catch(err=>{qrPromise=null;throw err});return qrPromise;
+ }
+ function accept(value){
+  value=String(value||'').trim();if(!value)return;
+  const now=Date.now();if(value===lastValue&&now-lastAt<3500)return;lastValue=value;lastAt=now;
+  // Taiwan left QR starts with 2 letters + 8 digits and a ROC invoice date.
+  const left=/^[A-Z]{2}\d{8}1\d{2}\d{4}\d{4}/.test(value);
+  if(left){
+   el('cameraLeft').value=value;
+   el('raw').value=value;
+   el('raw').dispatchEvent(new Event('input',{bubbles:true}));
+   clearTimeout(scanTimer);parse();
+   status('已辨識左側 QR Code，已填入並解析發票。可繼續掃右側 QR Code，或先核對資料。','ok');if(window.parseInvoiceItems)window.parseInvoiceItems();
+  }else{
+   el('cameraRight').value=value;
+   status('已辨識另一個 QR Code，暫存於右側欄位。若這其實是左碼，請確認照片是否完整。','ok');if(window.parseInvoiceItems)window.parseInvoiceItems();
+  }
+ }
+ async function tick(){
+  if(!active||busy)return;
+  const v=el('cameraVideo');if(v.readyState<2||!v.videoWidth)return;
+  busy=true;
+  try{
+   const c=el('cameraCanvas'),max=900,scale=Math.min(1,max/v.videoWidth);
+   c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+   const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,c.width,c.height);
+   const data=ctx.getImageData(0,0,c.width,c.height);
+   const code=window.jsQR(data.data,c.width,c.height,{inversionAttempts:'attemptBoth'});
+   if(code&&code.data)accept(code.data);
+  }catch(e){status('讀取相機影像失敗：'+e.message,'error')}
+  finally{busy=false}
+ }
+ function stop(){active=false;if(timer){clearInterval(timer);timer=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=el('cameraVideo');v.pause();v.srcObject=null;v.style.display='none';el('cameraStart').disabled=false;el('cameraStop').disabled=true}
+ el('cameraStart').onclick=async()=>{
+  if(active)return;
+  if(!window.isSecureContext){status('需要 HTTPS 安全網址才能使用相機。請從 GitHub Pages 開啟。','error');return}
+  if(!navigator.mediaDevices?.getUserMedia){status('此瀏覽器無法使用網頁相機 API，請改用 iPhone Safari 或選擇照片。','error');return}
+  el('cameraStart').disabled=true;status('正在載入 QR 解碼程式並請求相機權限…');
+  try{
+   await loadQR();
+   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+   const v=el('cameraVideo');v.srcObject=stream;v.style.display='block';await v.play();
+   active=true;el('cameraStop').disabled=false;timer=setInterval(tick,260);
+   status('相機已啟動。請將發票左側 QR Code 對準畫面，保持清晰並稍微遠離。');
+  }catch(e){stop();status('無法開啟相機：'+e.message+'。請確認 Safari 相機權限、HTTPS 網址及網路。','error')}
+ };
+ el('cameraStop').onclick=()=>{stop();status('相機已關閉。')};
+ el('cameraReset').onclick=()=>{el('cameraLeft').value='';el('cameraRight').value='';lastValue='';invoiceItems=[];if(window.renderInvoiceItems)window.renderInvoiceItems();status('已清除左右 QR Code 紀錄。')};
+ el('cameraUseLeft').onclick=()=>{const s=el('cameraLeft').value;if(!s){status('尚未取得左側 QR Code。','error');return}el('raw').value=s;clearTimeout(scanTimer);parse();status('已重新使用左側 QR Code 解析。','ok')};
+ el('qrImageDecode').onclick=async()=>{
+  const f=el('qrImage').files?.[0];if(!f){status('請先選擇 QR Code 照片。','error');return}
+  status('正在辨識照片中的 QR Code…');
+  try{
+   await loadQR();const img=await createImageBitmap(f);
+   try{
+    const c=el('cameraCanvas'),max=1800,scale=Math.min(1,max/Math.max(img.width,img.height));
+    c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+    const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,c.width,c.height);
+    const d=ctx.getImageData(0,0,c.width,c.height);
+    const code=window.jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});
+    if(!code){status('照片中沒有辨識到 QR Code。請裁切成單一 QR Code、對焦清晰後再試。','error');return}
+    lastValue='';accept(code.data);
+   }finally{img.close()}
+  }catch(e){status('照片辨識失敗：'+e.message+'。可嘗試 JPG 或 PNG。','error')}
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){stop();status('離開頁面後已自動關閉相機。')}});
+ window.addEventListener('pagehide',stop);
+})();
+</script><script>
+// V5.9: conservative parsing of Taiwan e-invoice QR product extension.
+(function(){
+ const el=id=>document.getElementById(id);
+ const clean=x=>String(x??'').trim();
+ const money=x=>Number.isFinite(Number(x))?Number(x):null;
+ function rows(){const body=el('itemRows');body.replaceChildren();invoiceItems.forEach((item,i)=>{const tr=document.createElement('tr');for(const key of ['name','quantity','price']){const td=document.createElement('td');const input=document.createElement('input');input.style.minWidth=key==='name'?'140px':'75px';input.style.padding='6px';input.value=item[key]??'';input.setAttribute('aria-label',key+' '+(i+1));input.addEventListener('change',()=>{invoiceItems[i][key]=key==='name'?input.value:money(input.value);rows()});td.appendChild(input);tr.appendChild(td)}const subtotal=document.createElement('td');const v=money(item.quantity)*money(item.price);subtotal.textContent=item.quantity!==null&&item.price!==null&&Number.isFinite(v)?'NT$ '+v.toLocaleString():'待確認';tr.appendChild(subtotal);const td=document.createElement('td'),btn=document.createElement('button');btn.textContent='刪除';btn.className='secondary small';btn.onclick=()=>{invoiceItems.splice(i,1);rows()};td.appendChild(btn);tr.appendChild(td);body.appendChild(tr)});}
+ window.renderInvoiceItems=rows;
+ // Product entries generally follow a colon separator, with name:quantity:unit-price fields.
+ // The first 53 chars of left QR are invoice header; following chars include encryption / item metadata.
+ function parseItems(){const left=clean(el('cameraLeft').value),right=clean(el('cameraRight').value);const a=left.length>53?left.slice(53):'';const b=right;const joined=a+b;
+  const pos=joined.indexOf('**');const payload=pos>=0?joined.slice(pos+2):joined;
+  const parts=payload.split(':');const parsed=[];
+  // Right/left item fields are commonly name:qty:price, but header fields can precede them.
+  // Require a meaningful name and numeric qty/price, avoiding false positives.
+  for(let i=0;i+2<parts.length;i++){
+   const name=clean(parts[i]).replace(/^\*+/,'');const q=clean(parts[i+1]),price=clean(parts[i+2]);
+   if(!name||name.length>80||!/[\p{L}\p{Script=Han}]/u.test(name)||!/^\d+(?:\.\d+)?$/.test(q)||!/^\d+(?:\.\d+)?$/.test(price))continue;
+   if(Number(q)<=0||Number(q)>9999||Number(price)>1000000)continue;
+   parsed.push({name,quantity:Number(q),price:Number(price)});i+=2;
+  }
+  invoiceItems=parsed;rows();el('itemsStatus').textContent=parsed.length?'初步解析 '+parsed.length+' 筆商品，請與紙本逐筆核對；不同店家的編碼格式可能不同。':(left||right?'已收到 QR 原始資料，但無法可靠轉換為商品表格。可手動新增，或提供原始碼協助調整解析規則。':'等待掃描左右 QR Code。');
+ }
+ window.parseInvoiceItems=parseItems;
+ el('itemsParse').onclick=parseItems;
+ el('itemsAdd').onclick=()=>{invoiceItems.push({name:'',quantity:1,price:null});rows();el('itemsStatus').textContent='已新增空白商品，請依紙本填寫。'};
+ el('itemsClear').onclick=()=>{invoiceItems=[];rows();el('itemsStatus').textContent='已清除商品明細。'};
+ function analysis(){const m=el('month').value;const selected=records.filter(r=>r.date?.slice(0,7).replace('/','-')===m);const byCategory=new Map(),byShop=new Map();let total=0;
+  selected.forEach(r=>{const amount=Number(r.amount)||0,category=r.category||'未分類',shop=r.shop||'未確認店家';total+=amount;byCategory.set(category,(byCategory.get(category)||0)+amount);byShop.set(shop,(byShop.get(shop)||0)+amount)});
+  const categories=[...byCategory].sort((a,b)=>b[1]-a[1]);el('categorySummary').textContent=categories.length?'本月消費最多：'+categories[0][0]+'，NT$ '+categories[0][1].toLocaleString()+'（'+(total?Math.round(categories[0][1]/total*100):0)+'%）':'本月尚無發票紀錄。請選擇有紀錄的月份。';
+  const wrap=el('categoryBars');wrap.replaceChildren();categories.forEach(([name,value])=>{const div=document.createElement('div');div.style.margin='12px 0';const label=document.createElement('div');label.textContent=name+'　NT$ '+value.toLocaleString()+'（'+(total?Math.round(value/total*100):0)+'%）';const track=document.createElement('div');track.style.cssText='height:14px;background:#e8eef5;border-radius:8px;overflow:hidden;margin-top:5px';const bar=document.createElement('div');bar.style.cssText='height:100%;background:#237cbb;border-radius:8px;width:'+(total?value/total*100:0)+'%';track.appendChild(bar);div.append(label,track);wrap.appendChild(div)});
+  el('shopRanking').textContent=[...byShop].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([shop,v],i)=>(i+1)+'. '+shop+'：NT$ '+v.toLocaleString()).join('　｜　')||'本月尚無資料。';
+ }
+ window.renderSpendingAnalysis=analysis;analysis();rows();
+})();
+</script></body></html>
